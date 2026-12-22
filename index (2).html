@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لكطة</title><meta name="application-name" content="لكطة"><meta name="theme-color" content="#7c3aed">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
+<style>*{box-sizing:border-box;font-family:system-ui,Arial}body{margin:0;background:#f5f3ff;color:#2e1065;padding-bottom:92px}
+header{background:#7c3aed;color:#fff;padding:14px;display:flex;align-items:center;gap:12px}header img{width:56px;height:56px;border-radius:14px;background:#fff}h1{margin:0;font-size:34px}
+main{padding:14px;max-width:780px;margin:auto}input,select,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #c4b5fd;border-radius:13px;background:#fff;font-size:16px}
+.chips{display:flex;gap:8px;overflow:auto;padding:10px 0}.chip{white-space:nowrap;border:1px solid #a78bfa;background:#fff;color:#5b21b6;border-radius:999px;padding:9px 15px}.chip.on{background:#7c3aed;color:#fff}
+.card{background:#fff;border-radius:18px;padding:12px;margin:12px 0;box-shadow:0 2px 10px #0001}.photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px}.photos img{width:100%;height:280px;object-fit:cover;flex:0 0 100%;scroll-snap-align:start}
+.price{color:#7c3aed;font-weight:800;font-size:23px}.words{color:#5b21b6;font-weight:700}.muted{color:#666}
+.btn{background:#7c3aed;color:#fff;border:0;border-radius:14px;padding:14px;width:100%;font-size:17px;margin-top:10px;text-align:center;display:block;text-decoration:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.call{background:#ede9fe;color:#5b21b6}.wa{background:#22c55e;color:#fff}
+nav{position:fixed;bottom:0;right:0;left:0;background:#fff;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px;box-shadow:0 -2px 12px #0002}nav button{border:0;border-radius:12px;padding:12px 2px;background:#ede9fe;color:#5b21b6;font-size:14px}nav button.on{background:#7c3aed;color:#fff}
+.hide{display:none}label{font-weight:700}.preview{display:flex;gap:8px;overflow:auto}.preview img{width:90px;height:90px;object-fit:cover;border-radius:12px}
+.banner{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border-radius:18px;padding:16px;margin:10px 0}.banner b{font-size:21px}
+</style></head><body>
+<header><img src="icon-192.png" alt="لكطة"><div><h1>لكطة</h1><div>بيع واشتري المستعمل بالعراق</div></div></header><main>
+
+<section id="browse"><div class="banner"><b>🎁 انشر مجاناً وادخل سحب تثبيت إعلانك أسبوع مجاناً</b><p>لكطات اليوم: أحدث وأرخص الإعلانات تطلع هنا أول ما تفتح.</p></div>
+<input id="q" placeholder="ابحث عن غرض..."><div class="chips" id="cats"></div><select id="cityFilter"></select><h2>🔥 لكطات اليوم</h2><div id="deals"></div><h2>كل الإعلانات</h2><div id="list"></div></section>
+
+<section id="near" class="hide"><h2>بالقرب مني</h2><button class="btn" onclick="nearby()">📍 تحديد موقعي</button><p id="nearMsg"></p><div id="nearList"></div></section>
+
+<section id="publish" class="hide"><h2>انشر إعلان مجاناً</h2>
+<label>الصور (أكثر من صورة)</label><input id="photos" type="file" accept="image/*" multiple><div class="preview" id="prev"></div>
+<input id="title" placeholder="عنوان الغرض"><input id="price" inputmode="numeric" placeholder="السعر بالدينار"><div class="words" id="priceWords"></div>
+<label>نوع الغرض</label><select id="cat"></select><label>المحافظة</label><select id="city"></select>
+<select id="cond"><option>ممتازة</option><option>جيدة جدًا</option><option>مستعملة خفيف</option><option>تحتاج تصليح</option></select>
+<input id="area" placeholder="المنطقة"><input id="seller" placeholder="اسم البائع"><input id="phone" placeholder="رقم الهاتف">
+<label><input type="checkbox" id="hasWa" style="width:auto"> هذا الرقم بيه واتساب</label>
+<select id="delivery"><option value="buyer">المشتري يستلم</option><option value="seller">البائع يوصل</option><option value="both">توصيل أو استلام</option></select>
+<input id="fee" inputmode="numeric" placeholder="أجرة التوصيل (0 مجاني)">
+<select id="pay"><option value="">الدفع عند الاستلام</option><option>زين كاش</option><option>آسيا حوالة</option><option>FIB</option><option>كي كارد</option></select>
+<input id="payNum" placeholder="رقم الدفع الإلكتروني إن وجد"><textarea id="desc" placeholder="وصف الغرض"></textarea>
+<button class="btn" onclick="getLoc('locMsg')">📍 إضافة موقعي للإعلان</button><p id="locMsg"></p>
+<button class="btn" onclick="saveItem()">نشر الإعلان</button></section>
+
+<section id="cars" class="hide"><h2>🚚 سيارات التوصيل</h2><p class="muted">ما عندك سيارة أو البائع ما عنده توصيل؟ اتصل بسائق من هنا.</p><div id="drivers"></div>
+<h3>سجل سيارتك</h3><input id="dName" placeholder="اسم السائق"><input id="dPhone" placeholder="رقم السائق">
+<label><input type="checkbox" id="dWa" style="width:auto"> الرقم بيه واتساب</label>
+<select id="dType"><option>كيا حمل</option><option>بيك أب</option><option>ستاركس / فان</option><option>سيارة صالون</option><option>لوري</option><option>أخرى</option></select>
+<input id="dCar" placeholder="نوع السيارة وموديلها"><input id="dPlate" placeholder="رقم السيارة"><select id="dCity"></select><input id="dArea" placeholder="المنطقة"><textarea id="dNote" placeholder="شنو تكدر تنقل وساعات شغلك"></textarea>
+<button class="btn" onclick="saveDriver()">تسجيل السيارة</button></section>
+
+<section id="props" class="hide"><h2>🏠 العقارات</h2><div class="chips"><button class="chip on" onclick="propPurpose='الكل';renderProps(this)">الكل</button><button class="chip" onclick="propPurpose='بيع';renderProps(this)">شراء</button><button class="chip" onclick="propPurpose='إيجار';renderProps(this)">استئجار</button></div><div id="propList"></div>
+<h3>انشر عقار</h3><input id="pPhotos" type="file" accept="image/*" multiple><div class="preview" id="pPrev"></div>
+<select id="pPurpose"><option>بيع</option><option>إيجار</option></select><select id="pType"><option>منزل</option><option>عمارة</option><option>أرض</option><option>شقة</option><option>محل تجاري</option></select>
+<input id="pTitle" placeholder="عنوان العقار"><input id="pPrice" inputmode="numeric" placeholder="السعر (الإيجار شهري)"><div class="words" id="pPriceWords"></div>
+<select id="pCity"></select><input id="pArea" placeholder="المنطقة"><input id="pSize" type="number" placeholder="المساحة بالمتر"><input id="pRooms" type="number" placeholder="عدد الغرف">
+<input id="pOwner" placeholder="اسم صاحب العقار"><input id="pPhone" placeholder="رقم الهاتف"><label><input type="checkbox" id="pWa" style="width:auto"> الرقم بيه واتساب</label>
+<textarea id="pDesc" placeholder="وصف العقار"></textarea><button class="btn" onclick="saveProp()">نشر العقار</button></section>
+</main>
+<nav><button data-t="browse" class="on" onclick="show('browse')">تصفح</button><button data-t="near" onclick="show('near')">بالقرب مني</button><button data-t="publish" onclick="show('publish')">انشر</button><button data-t="cars" onclick="show('cars')">سيارات</button><button data-t="props" onclick="show('props')">عقارات</button></nav>
+<script>
+const CATS=["الكل","هواتف وإلكترونيات","تلفزيونات","غسالات","ثلاجات ومجمدات","مكيفات وسبالت","طباخات وأفران","مراوح وسخانات","أجهزة منزلية","أثاث","كنب وكراسي","غرف نوم وخزائن","ملابس","أحذية وحقائب","سيارات","دراجات نارية","دراجات هوائية","قطع غيار","كمبيوترات ولابتوبات","ألعاب إلكترونية","أدوات ومعدات","أطفال","رياضة","أخرى"];
+const CITIES=["كل المحافظات","بغداد","البصرة","الموصل","أربيل","النجف","كربلاء","كركوك","السليمانية","الحلة","الناصرية","أخرى"];
+let selCat="الكل",imgs=[],pImgs=[],myLoc=null,propPurpose="الكل";
+const load=k=>JSON.parse(localStorage.getItem(k)||"[]"),store=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let items=load("laqtaItems"),drivers=load("laqtaDrivers"),props=load("laqtaProps");
+const opts=(a,s=0)=>a.slice(s).map(c=>`<option>${c}</option>`).join("");
+cat.innerHTML=opts(CATS,1);city.innerHTML=opts(CITIES,1);cityFilter.innerHTML=opts(CITIES);dCity.innerHTML=opts(CITIES,1);pCity.innerHTML=opts(CITIES,1);
+function fmt(n){return (+n||0).toLocaleString("en-US")}
+function words(n){n=+String(n).replace(/[^0-9]/g,"")||0;if(!n)return"";
+let parts=[],b=Math.floor(n/1e9),m=Math.floor(n%1e9/1e6),t=Math.floor(n%1e6/1e3),r=n%1e3;
+if(b)parts.push(b==1?"مليار":b==2?"مليارين":b+" مليارات");
+if(m)parts.push(m==1?"مليون":m==2?"مليونين":m<=10?m+" ملايين":m+" مليون");
+if(t)parts.push(t==1?"ألف":t==2?"ألفين":t<=10?t+" آلاف":t+" ألف");
+if(r)parts.push(r);return "يعني: "+parts.join(" و")+" دينار"}
+function priceBox(n){return `<div class="price">${fmt(n)} د.ع</div><div class="words">${words(n)}</div>`}
+function bindPrice(el,out){el.oninput=()=>{let v=el.value.replace(/[^0-9]/g,"");el.value=v?fmt(v):"";out.textContent=words(v)}}
+bindPrice(price,priceWords);bindPrice(pPrice,pPriceWords);
+const num=el=>+el.value.replace(/[^0-9]/g,"")||0;
+function contact(phone,wa){if(!phone)return"";let p=phone.replace(/[^0-9+]/g,""),intl=p.startsWith("+")?p.slice(1):p.startsWith("0")?"964"+p.slice(1):p;
+return `<div class="row"><a class="btn call" href="tel:${p}">📞 اتصال</a>${wa?`<a class="btn wa" target="_blank" href="https://wa.me/${intl}">واتساب</a>`:""}</div>`}
+function show(id){["browse","near","publish","cars","props"].forEach(x=>document.getElementById(x).classList.toggle("hide",x!=id));
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==id));window.scrollTo(0,0)}
+function photosHtml(a){return a&&a.length?`<div class="photos">${a.map(p=>`<img src="${p}">`).join("")}</div><p class="muted">اسحب الصورة يمين ويسار (${a.length} صورة)</p>`:""}
+function card(i,dist){return `<div class="card">${photosHtml(i.photos)}<h3>${i.title}</h3>${priceBox(i.price)}
+<p>${i.cat} • ${i.city} ${i.area||""} • ${i.cond}</p>${dist!=null?`<p>📍 يبعد عنك ${dist.toFixed(1)} كم</p>`:""}<p>${i.desc||""}</p>
+<p class="muted">${i.seller||""} ${i.phone||""}</p><p>${i.delivery=="seller"?"🚚 البائع يوصل":i.delivery=="both"?"🚚 توصيل أو استلام":"المشتري يستلم"}${i.fee?` • التوصيل ${fmt(i.fee)} د.ع`:""}</p>
+${i.pay?`<p>💳 ${i.pay} ${i.payNum||""}</p>`:""}${contact(i.phone,i.hasWa)}
+${i.delivery=="buyer"?`<button class="btn" onclick="show('cars')">ما عندك سيارة؟ شوف سيارات التوصيل</button>`:""}</div>`}
+function render(){cats.innerHTML=CATS.map(c=>`<button class="chip ${c==selCat?'on':''}" onclick="selCat='${c}';render()">${c}</button>`).join("");
+let f=items.filter(i=>(selCat=="الكل"||i.cat==selCat)&&(cityFilter.value=="كل المحافظات"||i.city==cityFilter.value)&&(i.title.includes(q.value)||i.cat.includes(q.value)));
+deals.innerHTML=[...f].sort((a,b)=>a.price-b.price).slice(0,5).map(i=>card(i)).join("")||"<p>بعد ماكو إعلانات، انشر أول إعلان مجاناً.</p>";
+list.innerHTML=f.map(i=>card(i)).join("")}
+q.oninput=render;cityFilter.onchange=render;
+async function readPhotos(input,prev){let a=[];for(let f of [...input.files].slice(0,8))a.push(await shrink(f));prev.innerHTML=a.map(p=>`<img src="${p}">`).join("");return a}
+photos.onchange=async()=>imgs=await readPhotos(photos,prev);pPhotos.onchange=async()=>pImgs=await readPhotos(pPhotos,pPrev);
+function shrink(file){return new Promise(r=>{let im=new Image();im.onload=()=>{let c=document.createElement("canvas"),s=Math.min(1,900/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.75))};im.src=URL.createObjectURL(file)})}
+function getLoc(id){let m=document.getElementById(id);m.textContent="جاري تحديد الموقع...";navigator.geolocation.getCurrentPosition(p=>{myLoc={lat:p.coords.latitude,lng:p.coords.longitude};m.textContent="✅ انضاف موقعك"},()=>m.textContent="فعّل الموقع وحاول مرة ثانية",{timeout:10000})}
+function saveItem(){if(!title.value||!num(price))return alert("اكتب العنوان والسعر");
+items.unshift({title:title.value,price:num(price),cat:cat.value,city:city.value,cond:cond.value,area:area.value,seller:seller.value,phone:phone.value,hasWa:hasWa.checked,delivery:delivery.value,fee:num(fee),pay:pay.value,payNum:payNum.value,desc:desc.value,photos:imgs,lat:myLoc?.lat,lng:myLoc?.lng});
+try{store("laqtaItems",items)}catch(e){return alert("الصور كبيرة، قلل عددها")}alert("اننشر الإعلان ودخلت سحب التثبيت المجاني");show("browse");render()}
+function renderDrivers(){driversEl=document.getElementById("drivers");driversEl.innerHTML=drivers.length?drivers.map(d=>`<div class="card"><h3>🚚 ${d.name}</h3><p>${d.type} ${d.car||""} • رقم السيارة: <b>${d.plate}</b></p><p>${d.city} ${d.area||""}</p><p>${d.note||""}</p><p class="muted">${d.phone}</p>${contact(d.phone,d.hasWa)}</div>`).join(""):"<p>بعد ماكو سائقين مسجلين، سجل سيارتك جوّه.</p>"}
+function saveDriver(){if(!dName.value||!dPhone.value||!dPlate.value)return alert("اكتب الاسم والرقم ورقم السيارة");
+drivers.unshift({name:dName.value,phone:dPhone.value,hasWa:dWa.checked,type:dType.value,car:dCar.value,plate:dPlate.value,city:dCity.value,area:dArea.value,note:dNote.value});
+store("laqtaDrivers",drivers);renderDrivers();alert("انسجلت سيارتك")}
+function renderProps(btn){if(btn){btn.parentElement.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));btn.classList.add("on")}
+let f=props.filter(p=>propPurpose=="الكل"||p.purpose==propPurpose);
+propList.innerHTML=f.length?f.map(p=>`<div class="card">${photosHtml(p.photos)}<h3>${p.purpose=="بيع"?"للبيع":"للإيجار"}: ${p.title}</h3>${priceBox(p.price)}${p.purpose=="إيجار"?"<p>بالشهر</p>":""}
+<p>${p.type} • ${p.city} ${p.area||""}${p.size?` • ${p.size} متر`:""}${p.rooms?` • ${p.rooms} غرف`:""}</p><p>${p.desc||""}</p><p class="muted">${p.owner||""} ${p.phone||""}</p>${contact(p.phone,p.hasWa)}</div>`).join(""):"<p>بعد ماكو عقارات، انشر أول عقار جوّه.</p>"}
+function saveProp(){if(!pTitle.value||!num(pPrice))return alert("اكتب عنوان العقار والسعر");
+props.unshift({purpose:pPurpose.value,type:pType.value,title:pTitle.value,price:num(pPrice),city:pCity.value,area:pArea.value,size:pSize.value,rooms:pRooms.value,owner:pOwner.value,phone:pPhone.value,hasWa:pWa.checked,desc:pDesc.value,photos:pImgs});
+try{store("laqtaProps",props)}catch(e){return alert("الصور كبيرة، قلل عددها")}renderProps();alert("اننشر العقار")}
+function distKm(a,b,c,d){let x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+function nearby(){nearMsg.textContent="جاري تحديد موقعك...";navigator.geolocation.getCurrentPosition(p=>{
+let f=items.filter(i=>i.lat&&i.lng).map(i=>({...i,d:distKm(p.coords.latitude,p.coords.longitude,i.lat,i.lng)})).sort((a,b)=>a.d-b.d);
+nearMsg.textContent=f.length?"":"ماكو إعلانات بيها موقع بعد.";nearList.innerHTML=f.map(i=>card(i,i.d)).join("")},()=>nearMsg.textContent="فعّل الموقع وحاول مرة ثانية",{timeout:10000})}
+render();renderDrivers();renderProps();
+</script></body></html>
