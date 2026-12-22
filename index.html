@@ -107,4 +107,4 @@ function nearby(){nearMsg.textContent="جاري تحديد موقعك...";naviga
 let f=items.filter(i=>i.lat&&i.lng).map(i=>({...i,d:distKm(p.coords.latitude,p.coords.longitude,i.lat,i.lng)})).sort((a,b)=>a.d-b.d);
 nearMsg.textContent=f.length?"":"ماكو إعلانات بيها موقع بعد.";nearList.innerHTML=f.map(i=>card(i,i.d)).join("")},()=>nearMsg.textContent="فعّل الموقع وحاول مرة ثانية",{timeout:10000})}
 render();renderDrivers();renderProps();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}</script></body></html>
