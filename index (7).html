@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لكطة</title><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7c3aed">
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#f5f3ff;color:#222;padding-bottom:78px}
+header{background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:34px}header p{margin:4px 0 0;opacity:.9}
+.wrap{max-width:720px;margin:auto;padding:12px}
+.filters{display:flex;gap:8px}.filters select,.filters input{flex:1}
+select,input,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin:6px 0;background:#fff;font-size:16px}
+.card{background:#fff;border-radius:16px;padding:12px;margin:12px 0;box-shadow:0 2px 10px #0001}
+.card img{width:100%;height:230px;object-fit:cover;border-radius:12px}
+.gal{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}
+.gal-track{display:flex;transition:transform .3s}
+.gal-track img{flex:0 0 100%;width:100%}
+.gal-btn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:#0009;color:#fff;font-size:22px;z-index:2}
+.gal-count{position:absolute;bottom:8px;left:8px;background:#0009;color:#fff;padding:2px 10px;border-radius:20px;font-size:13px;z-index:2}
+.thumbs{display:flex;gap:6px;margin-top:6px;overflow-x:auto}.thumbs img{width:70px;height:55px;flex:0 0 70px;cursor:pointer;opacity:.6}.thumbs img.on{opacity:1;outline:3px solid #7c3aed}
+#light{position:fixed;inset:0;background:#000;z-index:99;display:none;align-items:center;justify-content:center}
+#light img{max-width:100%;max-height:100%}#light .x{position:absolute;top:14px;right:14px;background:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:20px;z-index:2}
+.price{color:#7c3aed;font-weight:800;font-size:20px}.muted{color:#666}
+.btn{display:block;text-align:center;background:#7c3aed;color:#fff;border:0;padding:13px;border-radius:12px;width:100%;font-size:17px;margin-top:8px;text-decoration:none;cursor:pointer}
+.wa{background:#22c55e}.del{background:#dc2626}
+nav{position:fixed;bottom:0;right:0;left:0;background:#fff;display:flex;box-shadow:0 -2px 12px #0002;z-index:9}
+nav button{flex:1;border:0;background:#fff;padding:10px 2px;font-size:13px;cursor:pointer}
+nav button.on{color:#7c3aed;font-weight:800}
+label{font-size:14px;color:#444}.row{display:flex;gap:8px}.row>*{flex:1}
+.check{display:flex;align-items:center;gap:8px}.check input{width:auto}
+</style></head><body>
+<header><h1>🟪 لكطة</h1><p>بيع واشتري المستعمل بالعراق</p><p id="visitorCount" style="font-size:13px;opacity:.85"></p></header>
+<div class="wrap">
+<div id="filters" class="filters">
+<select id="fCity"><option value="">كل المحافظات</option></select>
+<select id="fCat"><option value="">كل الأنواع</option></select>
+</div>
+<input id="search" placeholder="ابحث عن شي...">
+<div id="light"><button class="x" onclick="closeLight()">✕</button><img id="lightImg"></div>
+<div id="list"><p class="muted">جاري التحميل...</p></div>
+
+<div id="publish" style="display:none">
+<h2>انشر</h2>
+<label>شنو تريد تنشر؟</label>
+<select id="pType"><option value="listings">إعلان بيع مستعمل</option><option value="properties">عقار بيع / إيجار</option><option value="drivers">سيارة توصيل</option></select>
+<input id="pTitle" placeholder="العنوان *">
+<div class="row"><input id="pPrice" type="number" placeholder="السعر بالدينار"><input id="pName" placeholder="اسمك *"></div>
+<label>نوع الغرض</label><select id="pCat"></select>
+<label>المحافظة</label><select id="pCity"></select>
+<input id="pArea" placeholder="المنطقة">
+<input id="pPhone" placeholder="رقم الهاتف">
+<label class="check"><input type="checkbox" id="pWa"> الرقم بيه واتساب</label>
+<label>التوصيل</label>
+<select id="pDelivery"><option value="buyer">المشتري يستلم</option><option value="seller">أني أوصل</option><option value="both">اثنينهن يصير</option></select>
+<textarea id="pDesc" rows="3" placeholder="الوصف"></textarea>
+<label>صور (لحد 4)</label><input id="pPhotos" type="file" accept="image/*" multiple>
+<button class="btn" id="pubBtn" onclick="publish()">نشر</button>
+<p id="msg" class="muted"></p>
+</div>
+</div>
+<nav>
+<button data-t="home" class="on" onclick="tab('home',this)">🏠<br>لكطات اليوم</button>
+<button data-t="near" onclick="tab('near',this)">📍<br>بالقرب مني</button>
+<button data-t="publish" onclick="tab('publish',this)">➕<br>انشر</button>
+<button data-t="drivers" onclick="tab('drivers',this)">🚚<br>سيارات توصيل</button>
+<button data-t="properties" onclick="tab('properties',this)">🏠<br>عقارات</button>
+</nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCpc08-yc2f5P7N28AjDmBlgPfBQs32P60",authDomain:"laqta-app-ac542.firebaseapp.com",projectId:"laqta-app-ac542",storageBucket:"laqta-app-ac542.firebasestorage.app",messagingSenderId:"1060626880919",appId:"1:1060626880919:web:80c0935bc4ad2fe3a2ccd2",measurementId:"G-0CFM6S15QT"});
+const db=firebase.firestore();
+(async()=>{try{let vid=localStorage.getItem('laqtaVid');
+if(!vid){vid='v'+Date.now()+Math.random().toString(36).slice(2,8);localStorage.setItem('laqtaVid',vid)}
+await db.collection('visitors').doc(vid).set({lastSeen:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+const snap=await db.collection('visitors').get();
+if(new URLSearchParams(location.search).get('owner')==='1')localStorage.setItem('laqtaOwner','1');
+if(localStorage.getItem('laqtaOwner')==='1')document.getElementById('visitorCount').textContent='👥 دخلوا التطبيق: '+snap.size;}catch(e){}})();
+const CITIES=["بغداد","البصرة","الموصل","أربيل","النجف","كربلاء","كركوك","السليمانية","الحلة","الناصرية","أخرى"];
+const CATS=["هواتف وإلكترونيات","تلفزيونات","غسالات","ثلاجات ومجمدات","مكيفات وسبالت","طباخات وأفران","مراوح وسخانات","أجهزة منزلية","أثاث","كنب وكراسي","غرف نوم وخزائن","ملابس","أحذية وحقائب","سيارات","دراجات نارية","دراجات هوائية","قطع غيار","كمبيوترات ولابتوبات","ألعاب إلكترونية","أدوات ومعدات","أطفال","رياضة","منزل","عمارة","أرض","شقة","محل تجاري","كيا حمل","بيك أب","ستاركس / فان","سيارة صالون","لوري","أخرى"];
+const fill=(id,arr)=>{const e=document.getElementById(id);arr.forEach(x=>e.innerHTML+=`<option>${x}</option>`)};
+fill('fCity',CITIES);fill('pCity',CITIES);fill('fCat',CATS);fill('pCat',CATS);
+let mode='home',data={listings:[],properties:[],drivers:[]},myPos=null;
+const mine=JSON.parse(localStorage.getItem('laqtaMine')||'[]');
+function tab(m,btn){mode=m;document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+document.getElementById('publish').style.display=m==='publish'?'block':'none';
+document.getElementById('list').style.display=m==='publish'?'none':'block';
+document.getElementById('filters').style.display=m==='publish'?'none':'flex';
+document.getElementById('search').style.display=m==='publish'?'none':'block';
+if(m==='near'&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{myPos=p.coords;render()},()=>render());
+render();}
+['listings','properties','drivers'].forEach(c=>db.collection(c).orderBy('createdAt','desc').onSnapshot(s=>{
+data[c]=s.docs.map(d=>({id:d.id,...d.data()}));render();},e=>{document.getElementById('list').innerHTML='<p>صار خطأ بالاتصال، حدّث الصفحة</p>'}));
+function dist(a){if(!myPos||!a.lat)return 99999;const R=6371,dLa=(a.lat-myPos.latitude)*Math.PI/180,dLo=(a.lng-myPos.longitude)*Math.PI/180;
+const h=Math.sin(dLa/2)**2+Math.cos(myPos.latitude*Math.PI/180)*Math.cos(a.lat*Math.PI/180)*Math.sin(dLo/2)**2;return R*2*Math.asin(Math.sqrt(h))}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+let galState={},lightPhotos=[],lightIdx=0;
+function gallery(x){const id=x.id;galState[id]={photos:x.photos,i:0};
+return `<div class="gal" ontouchstart="tStart(event,'${id}')" ontouchend="tEnd(event,'${id}')">
+<div class="gal-track" id="track-${id}">${x.photos.map((p,n)=>`<img src="${p}" onclick="openLight('${id}',${n})">`).join('')}</div>
+${x.photos.length>1?`<button class="gal-btn" style="right:8px" onclick="moveGal('${id}',-1)">›</button><button class="gal-btn" style="left:8px" onclick="moveGal('${id}',1)">‹</button><span class="gal-count" id="cnt-${id}">1 / ${x.photos.length}</span>`:''}
+</div>${x.photos.length>1?`<div class="thumbs" id="th-${id}">${x.photos.map((p,n)=>`<img src="${p}" class="${n?'':'on'}" onclick="goGal('${id}',${n})">`).join('')}</div>`:''}`}
+function goGal(id,n){const g=galState[id];g.i=Math.max(0,Math.min(g.photos.length-1,n));
+document.getElementById('track-'+id).style.transform=`translateX(${g.i*100}%)`;
+const c=document.getElementById('cnt-'+id);if(c)c.textContent=(g.i+1)+' / '+g.photos.length;
+document.querySelectorAll('#th-'+id+' img').forEach((e,k)=>e.classList.toggle('on',k===g.i));}
+function moveGal(id,d){goGal(id,galState[id].i+d)}
+let tx=0;function tStart(e){tx=e.touches[0].clientX}
+function tEnd(e,id){const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>40)moveGal(id,dx>0?-1:1)}
+function openLight(id,n){lightPhotos=galState[id].photos;lightIdx=n;showLight();document.getElementById('light').style.display='flex'}
+function showLight(){document.getElementById('lightImg').src=lightPhotos[lightIdx]}
+function closeLight(){document.getElementById('light').style.display='none'}
+document.addEventListener('touchstart',e=>{if(e.target.id==='lightImg')tx=e.touches[0].clientX});
+document.addEventListener('touchend',e=>{if(e.target.id!=='lightImg')return;const dx=e.changedTouches[0].clientX-tx;
+if(Math.abs(dx)>40){lightIdx=Math.max(0,Math.min(lightPhotos.length-1,lightIdx+(dx>0?-1:1)));showLight()}});
+function render(){if(mode==='publish')return;
+let coll=mode==='drivers'?'drivers':mode==='properties'?'properties':'listings';
+let items=[...data[coll]];
+const q=document.getElementById('search').value.trim(),fc=document.getElementById('fCity').value,fk=document.getElementById('fCat').value;
+items=items.filter(x=>(!fc||x.city===fc)&&(!fk||x.category===fk)&&(!q||(x.title+' '+x.description).includes(q)));
+if(mode==='near')items.sort((a,b)=>dist(a)-dist(b));
+document.getElementById('list').innerHTML=items.length?items.map(x=>`
+<div class="card">
+${x.photos&&x.photos[0]?gallery(x):''}
+<h3>${esc(x.title)}</h3>
+${x.price?`<div class="price">${Number(x.price).toLocaleString('en')} د.ع</div>`:''}
+<p class="muted">${esc(x.category)} • ${esc(x.city)} ${esc(x.area)} ${mode==='near'&&dist(x)<99999?'• يبعد '+dist(x).toFixed(1)+' كم':''}</p>
+<p>${esc(x.description)}</p>
+<p class="muted">البائع: ${esc(x.sellerName)} ${x.deliveryOption==='seller'?'• يوصل':x.deliveryOption==='both'?'• توصيل أو استلام':''}</p>
+${x.phone?`<a class="btn" href="tel:${esc(x.phone)}">📞 اتصال ${esc(x.phone)}</a>`:''}
+${x.phone&&x.hasWhatsapp?`<a class="btn wa" href="https://wa.me/${esc(x.phone).replace(/^0/,'964').replace(/\D/g,'')}">واتساب</a>`:''}
+${mine.includes(x.id)?`<button class="btn del" onclick="delItem('${coll}','${x.id}')">تم البيع / حذف إعلاني</button>`:''}
+</div>`).join(''):'<p class="muted">ماكو شي هنا بعد، كن أول واحد ينشر</p>';}
+document.getElementById('search').oninput=render;document.getElementById('fCity').onchange=render;document.getElementById('fCat').onchange=render;
+async function delItem(c,id){if(!confirm('متأكد تحذف هذا الإعلان؟'))return;await db.collection(c).doc(id).delete();}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const cv=document.createElement('canvas');
+const s=Math.min(1,800/img.width);cv.width=img.width*s;cv.height=img.height*s;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+res(cv.toDataURL('image/jpeg',0.65))};img.src=URL.createObjectURL(file)})}
+async function publish(){const msg=document.getElementById('msg'),btn=document.getElementById('pubBtn');
+const title=pTitle.value.trim(),name=pName.value.trim();
+if(!title||!name){msg.textContent='اكتب العنوان واسمك';return}
+btn.disabled=true;msg.textContent='جاري النشر...';
+try{const files=[...pPhotos.files].slice(0,4),photos=[];
+for(const f of files)photos.push(await shrink(f));
+let pos={};try{pos=await new Promise((r,j)=>navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude,lng:p.coords.longitude}),j,{timeout:4000}))}catch(e){}
+const doc=await db.collection(pType.value).add({title,price:Number(pPrice.value)||0,sellerName:name,category:pCat.value,
+city:pCity.value,area:pArea.value,phone:pPhone.value,hasWhatsapp:pWa.checked,deliveryOption:pDelivery.value,
+description:pDesc.value,photos,...pos,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+mine.push(doc.id);localStorage.setItem('laqtaMine',JSON.stringify(mine));
+msg.textContent='✅ اننشر! هسه يظهر عند الكل';pTitle.value='';pDesc.value='';pPhotos.value='';
+}catch(e){msg.textContent='صار خطأ: '+e.message}btn.disabled=false;}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
