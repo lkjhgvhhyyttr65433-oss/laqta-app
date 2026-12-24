@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>لكطة</title><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:system-ui}html,body{touch-action:manipulation;overflow-x:hidden;max-width:100%}body{margin:0;background:#f4f0fa;color:#241243;padding-bottom:80px}
+header{background:#6d28d9;color:#fff;padding:16px;text-align:center}header h1{margin:0;font-size:34px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #0002;position:relative}
+.card img{width:100%;height:130px;object-fit:cover;background:#e9e2fb;display:block}.card .b{padding:8px}.price{color:#6d28d9;font-weight:800}
+button{background:#6d28d9;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;cursor:pointer}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin:4px 0;font-size:16px}
+small{color:#777;display:block;margin-bottom:8px}.box{background:#fff;margin:10px;padding:14px;border-radius:16px;overflow-wrap:anywhere}.bigpub{background:#6d28d9!important;color:#fff!important;font-weight:800;border-radius:12px}.chatrow{display:block;width:100%;text-align:right;margin:6px 0;background:#e9e2fb;color:#4c1d95}
+nav{position:fixed;bottom:0;right:0;left:0;background:#fff;display:flex;justify-content:space-around;padding:8px;box-shadow:0 -2px 10px #0002}
+nav button{background:none;color:#6d28d9;font-size:12px;padding:6px 1px;flex:1;white-space:nowrap;height:52px}.heart{position:absolute;top:6px;left:6px;background:#fff;border-radius:50%;width:38px;height:38px;padding:0;font-size:20px}
+.sold{position:absolute;inset:0;background:#000a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+.tabs{display:flex;gap:6px;overflow:auto;padding:10px}.tabs button{background:#e9e2fb;color:#4c1d95;white-space:nowrap}
+</style></head><body>
+<header><h1>🟣 لكطة</h1><div>بيع واشتري المستعمل — كلشي بمكان واحد</div><div id="visitors"></div></header>
+<div class="tabs" id="cats"></div><div id="alert"></div><main id="main"></main>
+<nav>
+<button onclick="show('listings')">🏠 تصفح</button><button onclick="show('services')">🔧 خدمات</button>
+<button onclick="show('jobs')">💼 وظائف</button><button class=bigpub onclick="publishMenu()">➕ انشر</button>
+<button onclick="show('drivers')">🚚 سيارات</button><button onclick="show('properties')">🏢 عقارات</button>
+<button onclick="myChats()">💬 محادثاتي</button></nav>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCpc08-yc2f5P7N28AjDmBlgPfBQs32P60",authDomain:"laqta-app-ac542.firebaseapp.com",projectId:"laqta-app-ac542",storageBucket:"laqta-app-ac542.firebasestorage.app",messagingSenderId:"1060626880919",appId:"1:1060626880919:web:80c0935bc4ad2fe3a2ccd2"});
+const db=firebase.firestore(),st=firebase.storage(),owner=new URLSearchParams(location.search).get('owner')=='1'||localStorage.owner=='1';if(new URLSearchParams(location.search).get('owner')=='1')localStorage.owner='1';
+let me=localStorage.me||(localStorage.me='u'+Date.now()+Math.random().toString(36).slice(2));
+let view='list',favs=JSON.parse(localStorage.favs||'[]'),data={},cur='listings',cat='الكل',myLoc=null;
+const CATS=['الكل','هواتف وإلكترونيات','تلفزيونات','غسالات','ثلاجات ومجمدات','مكيفات وسبالت','أثاث','ملابس','سيارات','دراجات نارية','نباتات وحدائق','أخرى'];
+const CITIES=['بغداد','البصرة','الموصل','أربيل','النجف','كربلاء','كركوك','السليمانية','الحلة','الناصرية','أخرى'];
+const PH="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='%23e9e2fb'/%3E%3Ctext x='200' y='170' font-size='44' fill='%236d28d9' text-anchor='middle'%3E%D9%84%D9%83%D8%B7%D8%A9%3C/text%3E%3C/svg%3E";const fmt=n=>Number(n||0).toLocaleString('en-US')+' دينار',esc=s=>String(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+function pics(x){let a=[];[x.photos,x.images,x.photo,x.image,x.img,x.imageUrl,x.imageURL,x.url,x.picture].forEach(v=>{if(Array.isArray(v))a.push(...v);else if(typeof v=='string'&&v)a.push(v)});return a.filter(v=>typeof v=='string'&&(v.startsWith('http')||v.startsWith('data:')))}
+cats.innerHTML=CATS.map(c=>`<button onclick="cat='${c}';render()">${c}</button>`).join('');
+['listings','services','jobs','drivers','properties'].forEach(k=>db.collection(k).orderBy('createdAt','desc').onSnapshot(s=>{data[k]=s.docs.map(d=>({id:d.id,...d.data()}));checkAlert();if(view=='list')render()},e=>console.log(e)));
+if(owner)db.collection('stats').doc('visitors').get().then(d=>visitors.textContent='الزوار: '+((d.data()||{}).count||0));
+else db.collection('stats').doc('visitors').set({count:firebase.firestore.FieldValue.increment(1)},{merge:true});
+function checkAlert(){let f=(data.listings||[]).filter(x=>favs.some(v=>v.category==x.category&&v.city==x.city)&&!favs.some(v=>v.id==x.id));alert.innerHTML=f.length?`<div class=box>🔔 نزل شي جديد بنفس صنف المفضلة وبمدينتك: ${esc(f[0].title)}</div>`:''}
+function dist(x){if(!myLoc||!x.lat)return'';let R=6371,d=Math.acos(Math.min(1,Math.sin(myLoc[0]*Math.PI/180)*Math.sin(x.lat*Math.PI/180)+Math.cos(myLoc[0]*Math.PI/180)*Math.cos(x.lat*Math.PI/180)*Math.cos((x.lng-myLoc[1])*Math.PI/180)))*R;return ' • '+d.toFixed(1)+' كم'}
+function show(k){cur=k;view='list';render();scrollTo(0,0)}
+function render(){let items=(data[cur]||[]).filter(x=>cur!='listings'||cat=='الكل'||x.category==cat);
+main.innerHTML=`<div style="padding:10px"><button onclick="near()">📍 الأقرب إليّ</button></div><div class=grid>`+items.map(x=>{
+let sold=x.status=='sold'&&Date.now()-(x.soldAt||0)<432e5;if(x.status=='sold'&&!sold)return'';
+return `<div class=card onclick="${sold?'':`detail('${cur}','${x.id}')`}"><img src="${pics(x)[0]||PH}" onerror="this.onerror=null;this.src=PH"><button class=heart onclick="event.stopPropagation();fav('${x.id}','${esc(x.category||'')}','${esc(x.city||'')}')">${favs.some(f=>f.id==x.id)?'❤️':'🤍'}</button>${sold?'<div class=sold>تم البيع</div>':''}<div class=b><b>${esc(x.title||x.name||x.serviceType||x.jobType||x.driverName)}</b><div class=price>${x.price?fmt(x.price):x.wage?fmt(x.wage):x.priceFrom?'من '+fmt(x.priceFrom):''}</div><div>📍 ${esc(x.city||'')} ${esc(x.area||'')}${dist(x)}</div></div></div>`}).join('')+'</div>'}
+function near(){navigator.geolocation.getCurrentPosition(p=>{myLoc=[p.coords.latitude,p.coords.longitude];(data[cur]||[]).sort((a,b)=>(dist(a)||'9').localeCompare(dist(b)||'9'));render()},()=>alert('فعّل الموقع'))}
+function fav(id,category,city){favs=favs.some(f=>f.id==id)?favs.filter(f=>f.id!=id):[...favs,{id,category,city}];localStorage.favs=JSON.stringify(favs);render()}
+function detail(k,id){view='detail';let x=data[k].find(v=>v.id==id);cur=k;
+main.innerHTML=`<div class=box><button onclick="show(cur)">رجوع</button><h2>${esc(x.title||x.name||x.serviceType||x.jobType||x.driverName)}</h2>
+${pics(x).map(p=>`<img src="${p}" style="width:100%;border-radius:14px;margin:4px 0">`).join('')}
+<p class=price>${x.price?fmt(x.price):''}</p><p>${esc(x.description||x.details||x.note||'')}</p>
+<p>📍 ${esc(x.city||'')} ${esc(x.area||'')}${dist(x)}</p><p>${esc(x.category||x.serviceType||x.jobType||x.carType||x.propertyType||'')} ${esc(x.condition||'')}</p>
+${x.plateNumber?`<p>رقم السيارة: ${esc(x.plateNumber)}</p>`:''}${x.sizeM2?`<p>المساحة: ${x.sizeM2} م²</p>`:''}
+<p>👤 ${esc(x.sellerName||x.name||x.providerName||x.ownerName||x.driverName||'')}</p>
+${x.phone?`<a href="tel:${x.phone}"><button>📞 اتصال</button></a> <a target=_blank href="https://wa.me/${x.phone.replace(/\D/g,'').replace(/^0/,'964')}"><button>واتساب</button></a>`:''}
+<button onclick="shareWA('${esc(x.title||x.name||'إعلان')}','${x.price||''}')">مشاركة واتساب</button>
+<button onclick="chat('${k}','${id}')">💬 محادثة داخل التطبيق</button>
+${x.lat?`<a target=_blank href="https://maps.google.com/?q=${x.lat},${x.lng}"><button>📍 الموقع على الخريطة</button></a>`:''}
+${x.ownerId==me&&k=='listings'?`<button onclick="soldItem('${id}')">انباع</button>`:''}
+${owner||x.ownerId==me?`<button style="background:#c00" onclick="del('${k}','${id}')">حذف</button>`:''}</div>`}
+function shareWA(t,p){open('https://wa.me/?text='+encodeURIComponent(t+' '+(p?fmt(p):'')+'\nشوفه بتطبيق لكطة: '+location.href.split('?')[0]))}
+async function del(k,id){if(confirm('ينحذف وينكتب عليه تم البيع ويختفي بعد 12 ساعة؟')){await db.collection(k).doc(id).update({status:'sold',soldAt:Date.now()});show(k)}}
+async function soldItem(id){await db.collection('listings').doc(id).update({status:'sold',soldAt:Date.now()});render()}
+function field(label,id,ex,type='text',opts){return `<label>${label}</label>${opts?`<select id=${id}>${opts.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id=${id} type=${type}>`}<small>مثال: ${ex}</small>`}
+function publishMenu(){view='publish';scrollTo(0,0);main.innerHTML=`<div class=box><h2>شنو تريد تنشر؟</h2>
+<button onclick="form('listings')">غرض للبيع</button> <button onclick="form('services')">خدمة / مصلّح</button>
+<button onclick="form('jobs')">محتاج عامل</button> <button onclick="form('drivers')">سيارة توصيل</button>
+<button onclick="form('properties')">عقار</button></div>`}
+function form(k){view='publish';scrollTo(0,0);cur=k;let extra='';
+if(k=='listings')extra=field('النوع','category','نباتات وحدائق','',CATS.slice(1))+field('الحالة','condition','مستعملة خفيف','', ['ممتازة','جيدة جدًا','مستعملة خفيف','تحتاج تصليح'])+field('السعر بالدينار','price','150000','number');
+if(k=='services')extra=field('نوع الخدمة','serviceType','كهربائي','',['عامل بناء','كهربائي','سبّاك ومصلح صحيات','مصلح ثلاجات ومجمدات','مصلح غسالات','مصلح مكيفات وسبالت','نجّار','حدّاد','صبّاغ','تنظيف بيوت','نقل أثاث','أخرى'])+field('السعر يبدأ من','priceFrom','10000','number');
+if(k=='jobs')extra=field('نوع الشغل','jobType','عامل محل','',['عامل محل','عامل بناء','كهربائي','سبّاك ومصلح صحيات','نجّار','حدّاد','صبّاغ','سائق','عامل تنظيف','طبخ ومطاعم','بائع / كاشير','حارس','عامل توصيل','أخرى'])+field('الأجر بالدينار','wage','25000','number')+field('يومي لو شهري','wagePeriod','يومي','',['يومي','شهري']);
+if(k=='drivers')extra=field('نوع السيارة','carType','كيا حمل','',['كيا حمل','بيك أب','ستاركس / فان','سيارة صالون','لوري','أخرى'])+field('تفاصيل السيارة','carDetails','كيا 2020')+field('رقم السيارة','plateNumber','12345 نينوى');
+if(k=='properties')extra=field('بيع لو إيجار','purpose','بيع','',['بيع','إيجار'])+field('نوع العقار','propertyType','منزل','',['منزل','عمارة','أرض','شقة','محل تجاري'])+field('السعر بالدينار','price','50000000','number')+field('المساحة متر','sizeM2','200','number');
+main.innerHTML=`<div class=box><h2>انشر</h2>${field('العنوان / الاسم','title','ثلاجة سامسونك')}${extra}
+${field('المحافظة','city','الموصل','',CITIES)}${field('المنطقة','area','حي النور')}
+${field('رقم الهاتف','phone','07701234567','tel')}${field('اسمك','sellerName','أبو علي')}
+<label>التفاصيل</label><textarea id=description></textarea><small>مثال: نظيفة، توصيل داخل المدينة، أوقات العمل من 9 لل5</small>
+<label>الصور (تكدر تختار أكثر من وحدة)</label><input id=photos type=file accept=image/* multiple><small>مثال: صورة واضحة للغرض من الأمام</small>
+<button onclick="locBtn(this)">📍 حدد موقعي</button><br><br><button onclick="submitForm('${k}')">انشر الإعلان</button></div>`}
+let formLoc=null;function locBtn(b){navigator.geolocation.getCurrentPosition(p=>{formLoc=[p.coords.latitude,p.coords.longitude];b.textContent='✅ تم تحديد الموقع'},()=>alert('فعّل الموقع'))}
+async function submitForm(k){try{let o={ownerId:me,createdAt:Date.now(),status:'available',photos:[]};
+document.querySelectorAll('.box input,.box select,.box textarea').forEach(e=>{if(e.id&&e.type!='file')o[e.id]=e.type=='number'?Number(e.value||0):e.value});
+o.name=o.title;if(k=='jobs')o.kind='يحتاج عامل';if(formLoc){o.lat=formLoc[0];o.lng=formLoc[1]}
+for(let f of photos.files){let r=st.ref('photos/'+Date.now()+f.name);await r.put(f);o.photos.push(await r.getDownloadURL())}
+await db.collection(k).add(o);alert('تم النشر ✅');show(k)}catch(e){alert('ما صار النشر: '+e.message)}}
+let curChatTitle='';async function chat(k,id){view='chat';let x=data[k].find(v=>v.id==id);view='chat';curChatTitle=x.title||x.name||'محادثة';let cid=[me,x.ownerId].sort().join('_')+'_'+id;
+main.innerHTML=`<div class=box><h3>محادثة</h3><div id=msgs></div><input id=msg placeholder="اكتب رسالتك"><button onclick="sendMsg('${cid}','${x.ownerId}')">إرسال</button></div>`;
+db.collection('chats').doc(cid).collection('messages').orderBy('at').onSnapshot(s=>msgs.innerHTML=s.docs.map(d=>`<p><b>${d.data().from==me?'أنت':'هو'}:</b> ${esc(d.data().body)}</p>`).join(''))}
+async function sendMsg(cid,to){await db.collection('chats').doc(cid).set({users:[me,to],title:curChatTitle,updatedAt:Date.now()},{merge:true});await db.collection('chats').doc(cid).collection('messages').add({from:me,body:msg.value,at:Date.now()});msg.value=''}
+function myChats(){view='chat';scrollTo(0,0);db.collection('chats').where('users','array-contains',me).get().then(s=>main.innerHTML='<div class=box><h3>محادثاتي</h3>'+(s.empty?'<p>ما عندك محادثات بعد</p>':s.docs.map(d=>`<button class=chatrow onclick="openChat('${d.id}')">💬 ${esc(d.data().title||'محادثة')}</button>`).join(''))+'</div>')}
+function openChat(cid){view='chat';main.innerHTML=`<div class=box><button onclick="myChats()">رجوع</button><h3>محادثة</h3><div id=msgs></div><input id=msg placeholder="اكتب رسالتك"><button onclick="sendMsg2('${cid}')">إرسال</button></div>`;db.collection('chats').doc(cid).collection('messages').orderBy('at').onSnapshot(s=>msgs.innerHTML=s.docs.map(d=>`<p><b>${d.data().from==me?'أنت':'هو'}:</b> ${esc(d.data().body)}</p>`).join(''))}
+async function sendMsg2(cid){if(!msg.value.trim())return;await db.collection('chats').doc(cid).collection('messages').add({from:me,body:msg.value,at:Date.now()});msg.value=''}
+render();
+</script></body></html>
