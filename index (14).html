@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لكطة</title>
+<meta name="theme-color" content="#7c3aed">
+<style>
+*{box-sizing:border-box;font-family:system-ui,Tahoma,Arial}
+body{margin:0;background:#f6f4fb;color:#1f1633}
+header{background:#7c3aed;color:#fff;padding:16px;display:flex;align-items:center;gap:10px;position:sticky;top:0}
+.logo{font-size:34px;background:#fff;border-radius:14px;padding:4px 8px}
+h1{margin:0;font-size:28px}
+main{padding:14px;max-width:760px;margin:auto}
+input,select,textarea,button{width:100%;padding:13px;margin:6px 0;border:1px solid #d8cff0;border-radius:12px;font-size:16px;background:#fff}
+button{background:#7c3aed;color:#fff;border:0;font-weight:700;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{width:auto;padding:9px 14px;border-radius:999px;background:#fff;color:#4c1d95;border:1px solid #c4b5fd}
+.chip.on{background:#7c3aed;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px #0001}
+.card img{width:100%;height:140px;object-fit:cover;background:#ede9fe}
+.card div{padding:10px}
+.price{color:#7c3aed;font-weight:800}
+.hidden{display:none}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;gap:8px;padding:10px;box-shadow:0 -2px 12px #0002}
+nav button{margin:0}
+main{padding-bottom:90px}
+</style>
+</head>
+<body>
+<header><span class="logo">🛍️</span><h1>لكطة</h1></header>
+<main>
+<section id="browse">
+<input id="q" placeholder="ابحث عن غرض...">
+<div class="chips" id="cats"></div>
+<div class="grid" id="list"></div>
+<p id="empty">لا توجد إعلانات بعد، انشر أول إعلان من زر انشر إعلان.</p>
+</section>
+<section id="publish" class="hidden">
+<h2>انشر إعلان</h2>
+<input id="title" placeholder="عنوان الغرض">
+<input id="price" type="number" placeholder="السعر بالدينار">
+<div class="chips" id="pcats"></div>
+<div class="chips" id="cities"></div>
+<input id="phone" placeholder="رقم الهاتف">
+<textarea id="desc" placeholder="الوصف"></textarea>
+<input id="photo" type="file" accept="image/*">
+<button onclick="save()">نشر الإعلان</button>
+</section>
+</main>
+<nav>
+<button onclick="show('browse')">تصفح</button>
+<button onclick="show('publish')">انشر إعلان</button>
+</nav>
+<script>
+const CATS=['الكل','هواتف وإلكترونيات','تلفزيونات','غسالات','ثلاجات ومجمدات','مكيفات وسبالت','أثاث','ملابس','سيارات','دراجات نارية','أخرى'];
+const CITIES=['بغداد','البصرة','الموصل','أربيل','النجف','كربلاء','كركوك','السليمانية','الحلة','الناصرية','أخرى'];
+let cat='الكل',pcat='أخرى',city='الموصل';
+let items=JSON.parse(localStorage.getItem('laqta')||'[]');
+function chips(id,arr,get,set){const e=document.getElementById(id);e.innerHTML='';arr.forEach(v=>{let b=document.createElement('button');b.className='chip'+(get()===v?' on':'');b.textContent=v;b.onclick=()=>{set(v);render()};e.appendChild(b)})}
+function render(){
+ chips('cats',CATS,()=>cat,v=>cat=v);
+ chips('pcats',CATS.slice(1),()=>pcat,v=>pcat=v);
+ chips('cities',CITIES,()=>city,v=>city=v);
+ const q=document.getElementById('q').value.trim();
+ const f=items.filter(i=>(cat==='الكل'||i.cat===cat)&&(!q||i.title.includes(q)));
+ document.getElementById('empty').style.display=f.length?'none':'block';
+ document.getElementById('list').innerHTML=f.map(i=>`<article class="card">${i.img?`<img src="${i.img}">`:'<img>'}<div><b>${i.title}</b><p class="price">${Number(i.price).toLocaleString('ar-IQ')} د.ع</p><p>${i.cat} - ${i.city}</p><p>${i.desc||''}</p><a href="tel:${i.phone}">اتصال: ${i.phone}</a></div></article>`).join('');
+}
+function show(id){document.getElementById('browse').classList.toggle('hidden',id!=='browse');document.getElementById('publish').classList.toggle('hidden',id!=='publish')}
+function save(){
+ const t=document.getElementById('title').value.trim(),p=document.getElementById('price').value,ph=document.getElementById('phone').value.trim();
+ if(!t||!p||!ph){alert('املأ العنوان والسعر ورقم الهاتف');return}
+ const file=document.getElementById('photo').files[0];
+ const done=img=>{items.unshift({title:t,price:p,cat:pcat,city,phone:ph,desc:document.getElementById('desc').value,img});localStorage.setItem('laqta',JSON.stringify(items));show('browse');render();alert('تم نشر الإعلان')};
+ if(file){const r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(file)}else done('');
+}
+document.getElementById('q').oninput=render;render();
+</script>
+</body>
+</html>
